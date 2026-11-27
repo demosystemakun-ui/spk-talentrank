@@ -1,0 +1,34 @@
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m143[m[36m:[m                $weight->[1;31mweight_value[m = (int) $input['weight'];
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m145[m[36m:[m                if ($c->[1;31mattribute_type[m !== $input['type']) {
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m146[m[36m:[m                    $c->update(['[1;31mattribute_type[m' => $input['type']]);
+[35mapp/Models/AssessmentDetail.php[m[36m:[m[32m11[m[36m:[m    protected $fillable = ['assessment_id', 'criteria_id', '[1;31mraw_score[m'];
+[35mapp/Models/AssessmentDetail.php[m[36m:[m[32m15[m[36m:[m        return ['[1;31mraw_score[m' => 'float'];
+[35mapp/Models/CriteriaWeight.php[m[36m:[m[32m10[m[36m:[m    protected $fillable = ['criteria_id', 'period_id', '[1;31mweight_value[m'];
+[35mapp/Models/CriteriaWeight.php[m[36m:[m[32m14[m[36m:[m        return ['[1;31mweight_value[m' => 'integer'];
+[35mapp/Models/Criterion.php[m[36m:[m[32m12[m[36m:[m    protected $fillable = ['code', 'criteria_name', '[1;31mattribute_type[m', 'input_type', 'unit', 'min_value', 'max_value', 'description', 'sort_order'];
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m105[m[36m:[m            $weights = $periodId ? CriteriaWeight::where('period_id', $periodId)->pluck('[1;31mweight_value[m', 'criteria_id') : collect();
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m112[m[36m:[m                'type' => $c->[1;31mattribute_type[m,
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m215[m[36m:[m                'assessments' => fn ($q) => $q->where('period_id', $periodId)->with('details:id,assessment_id,criteria_id,[1;31mraw_score[m'),
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m226[m[36m:[m        $raw = $a ? $a->details->mapWithKeys(fn ($d) => [$codes[$d->criteria_id] => $d->[1;31mraw_score[m])->sortKeys()->all() : null;
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m440[m[36m:[m                $raw[$code] = $d->[1;31mraw_score[m;
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m482[m[36m:[m            $types = self::criteriaModels()->pluck('[1;31mattribute_type[m', 'id');
+[35mapp/Queries/PromotionData.php[m[36m:[m[32m490[m[36m:[m                ->selectRaw('assessment_details.criteria_id, min([1;31mraw_score[m) as lo, max([1;31mraw_score[m) as hi')
+[35mapp/Services/AssessmentService.php[m[36m:[m[32m57[m[36m:[m                    ['[1;31mraw_score[m' => $value],
+[35mapp/Services/PeriodService.php[m[36m:[m[32m38[m[36m:[m            $previous = $source ? $source->weights()->pluck('[1;31mweight_value[m', 'criteria_id') : collect();
+[35mapp/Services/PeriodService.php[m[36m:[m[32m45[m[36m:[m                    '[1;31mweight_value[m' => $previous[$criteriaId] ?? ($even + ($i === 0 ? 100 - $even * $criteria->count() : 0)),
+[35mapp/Services/RankingService.php[m[36m:[m[32m37[m[36m:[m            $weights = $period->weights()->pluck('[1;31mweight_value[m', 'criteria_id');
+[35mapp/Services/RankingService.php[m[36m:[m[32m59[m[36m:[m                        ['[1;31mraw_score[m' => $a->employee->tenureAt($period->end_date)],
+[35mapp/Services/RankingService.php[m[36m:[m[32m75[m[36m:[m                    $matrix[$a->employee_id][$code] = $d->[1;31mraw_score[m;
+[35mapp/Services/RankingService.php[m[36m:[m[32m83[m[36m:[m                'type' => $c->[1;31mattribute_type[m,
+[35mdatabase/migrations/2026_10_29_000002_create_assessment_tables.php[m[36m:[m[32m29[m[36m:[m            $table->enum('[1;31mattribute_type[m', ['benefit', 'cost']);
+[35mdatabase/migrations/2026_10_29_000002_create_assessment_tables.php[m[36m:[m[32m40[m[36m:[m        Schema::create('[1;31mcriteria_weights[m', function (Blueprint $table) {
+[35mdatabase/migrations/2026_10_29_000002_create_assessment_tables.php[m[36m:[m[32m44[m[36m:[m            $table->unsignedTinyInteger('[1;31mweight_value[m'); // persen; total per periode = 100
+[35mdatabase/migrations/2026_10_29_000002_create_assessment_tables.php[m[36m:[m[32m68[m[36m:[m            $table->decimal('[1;31mraw_score[m', 8, 2);
+[35mdatabase/migrations/2026_10_29_000002_create_assessment_tables.php[m[36m:[m[32m106[m[36m:[m        Schema::dropIfExists('[1;31mcriteria_weights[m');
+[35mdatabase/migrations/2026_10_29_000003_insert_default_criteria.php[m[36m:[m[32m17[m[36m:[m            ['code' => 'C1', 'criteria_name' => 'Masa kerja', '[1;31mattribute_type[m' => 'benefit', 'input_type' => 'auto', 'unit' => 'tahun',
+[35mdatabase/migrations/2026_10_29_000003_insert_default_criteria.php[m[36m:[m[32m20[m[36m:[m            ['code' => 'C2', 'criteria_name' => 'Kinerja', '[1;31mattribute_type[m' => 'benefit', 'input_type' => 'score', 'unit' => 'skor 0–100',
+[35mdatabase/migrations/2026_10_29_000003_insert_default_criteria.php[m[36m:[m[32m23[m[36m:[m            ['code' => 'C3', 'criteria_name' => 'Kompetensi', '[1;31mattribute_type[m' => 'benefit', 'input_type' => 'score', 'unit' => 'skor 0–100',
+[35mdatabase/migrations/2026_10_29_000003_insert_default_criteria.php[m[36m:[m[32m26[m[36m:[m            ['code' => 'C4', 'criteria_name' => 'Kedisiplinan', '[1;31mattribute_type[m' => 'cost', 'input_type' => 'count', 'unit' => 'hari',
+[35mdatabase/migrations/2026_10_29_000003_insert_default_criteria.php[m[36m:[m[32m29[m[36m:[m            ['code' => 'C5', 'criteria_name' => 'Pelatihan & sertifikasi', '[1;31mattribute_type[m' => 'benefit', 'input_type' => 'count', 'unit' => 'sertifikat',
+[35mdatabase/seeders/PromotionDemoSeeder.php[m[36m:[m[32m70[m[36m:[m                CriteriaWeight::create(['period_id' => $p->id, 'criteria_id' => $criteria[$code]->id, '[1;31mweight_value[m' => $w]);
+[35mdatabase/seeders/PromotionDemoSeeder.php[m[36m:[m[32m100[m[36m:[m                AssessmentDetail::create(['assessment_id' => $assessment->id, 'criteria_id' => $criteria[$code]->id, '[1;31mraw_score[m' => $value]);

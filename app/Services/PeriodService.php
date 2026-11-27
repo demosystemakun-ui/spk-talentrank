@@ -38,11 +38,15 @@ class PeriodService
             $previous = $source ? $source->weights()->pluck('weight_value', 'criteria_id') : collect();
             $criteria = Criterion::orderBy('sort_order')->pluck('id');
             $even = intdiv(100, max(1, $criteria->count()));
+
             foreach ($criteria as $i => $criteriaId) {
+                $weightValue = $previous[$criteriaId]
+                    ?? ($even + ($i === 0 ? 100 - ($even * $criteria->count()) : 0));
+
                 CriteriaWeight::create([
                     'period_id' => $period->id,
                     'criteria_id' => $criteriaId,
-                    'weight_value' => $previous[$criteriaId] ?? ($even + ($i === 0 ? 100 - $even * $criteria->count() : 0)),
+                    'weight_value' => $weightValue,
                 ]);
             }
 
