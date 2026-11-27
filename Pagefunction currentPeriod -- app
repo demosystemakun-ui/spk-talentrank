@@ -1,0 +1,10 @@
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m33[m[36m:[m    public function [1;31memployees[m(Request $request): View
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m48[m[36m:[m        return view('hrd.[1;31memployees[m', [
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m49[m[36m:[m            '[1;31memployees[m' => PromotionData::[1;31memployees[mPage(PromotionData::currentPeriod(), $filters),
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m65[m[36m:[m        return to_route('hrd.[1;31memployees[m')->with('success', "{$employee->name} ditambahkan.");
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m72[m[36m:[m        return to_route('hrd.[1;31memployees[m')->with('success', "Data {$employee->name} diperbarui.");
+[35mapp/Http/Controllers/Hrd/HrdController.php[m[36m:[m[32m89[m[36m:[m            'active[1;31mEmployees[m' => Employee::active()->count(),
+[35mapp/Http/Controllers/Manager/ManagerController.php[m[36m:[m[32m32[m[36m:[m            'team' => PromotionData::[1;31memployees[mPage($period, $filters),
+[35mroutes/web.php[m[36m:[m[32m104[m[36m:[m    Route::get('/karyawan', [HrdController::class, '[1;31memployees[m'])->name('[1;31memployees[m');
+[35mroutes/web.php[m[36m:[m[32m105[m[36m:[m    Route::post('/karyawan', [HrdController::class, 'storeEmployee'])->name('[1;31memployees[m.store');
+[35mroutes/web.php[m[36m:[m[32m106[m[36m:[m    Route::put('/karyawan/{employee}', [HrdController::class, 'updateEmployee'])->name('[1;31memployees[m.update');
