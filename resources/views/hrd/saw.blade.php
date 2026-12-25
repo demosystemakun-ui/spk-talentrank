@@ -6,12 +6,17 @@
 @endphp
 
 <x-app-layout title="Proses SAW" subtitle="Jejak perhitungan {{ $period['name'] }}: dari nilai mentah sampai skor akhir.{{ $period['calculated_at'] ? ' Terakhir dihitung ' . Format::dateTime($period['calculated_at']) . '.' : '' }}">
-    @if ($open)
+    @if ($open || $ranked > 0)
         <x-slot:actions>
-            <form method="POST" action="{{ route('hrd.saw.run') }}">
-                @csrf
-                <x-btn type="submit" icon="refresh">Hitung ulang ranking</x-btn>
-            </form>
+            @if ($ranked > 0)
+                <x-btn variant="secondary" icon="download" :href="route('hrd.saw.export')" title="Matriks X, R, bobot W, dan skor V dalam satu CSV">Ekspor matriks</x-btn>
+            @endif
+            @if ($open)
+                <form method="POST" action="{{ route('hrd.saw.run') }}">
+                    @csrf
+                    <x-btn type="submit" icon="refresh" data-busy-label="{{ __('Menghitung…') }}">Hitung ulang ranking</x-btn>
+                </form>
+            @endif
         </x-slot:actions>
     @endif
 
@@ -24,6 +29,20 @@
                 <span class="font-semibold text-ink">{{ $excluded }} karyawan aktif belum ada di perhitungan ini</span>
                 karena penilaiannya belum terkirim atau terkirim setelah perhitungan terakhir.
                 <a href="{{ route('hrd.employees', ['status' => 'pending']) }}" class="link">Lihat yang belum dinilai</a>
+            </p>
+        </div>
+    @endif
+
+    {{-- Kriteria cost dengan nilai terkecil 0: kolom digeser +1 supaya r = min/x tidak menjadi 0 untuk semua nilai di atas 0. --}}
+    @php $zeroCost = $ranked > 0 ? collect($criteria)->filter(fn ($c) => $c['type'] === 'cost' && isset($bounds[$c['code']]) && (float) $bounds[$c['code']] <= 0.0) : collect(); @endphp
+    @if ($zeroCost->isNotEmpty())
+        <div class="mb-6 flex gap-3 rounded-panel border border-brand/20 bg-brand-soft px-4 py-3 text-sm text-ink" role="note">
+            <x-icon name="info" class="mt-0.5 size-4 shrink-0 text-brand" />
+            <p>
+                <span class="font-semibold">{{ $zeroCost->map(fn ($c) => $c['code'] . ' ' . $c['name'])->implode(', ') }}</span>:
+                ada peserta bernilai 0, jadi rumus cost dihitung dengan geseran +1, yaitu r = (min + 1) ÷ (x + 1).
+                Tanpa geseran, r = min ÷ x bernilai 0 untuk semua peserta di atas 0 (nilai 1 dan 30 dianggap sama buruknya).
+                Contoh: 0 → 1,0000; 1 → 0,5000; 3 → 0,2500. Kriteria tanpa nilai 0 tetap memakai rumus standar.
             </p>
         </div>
     @endif
@@ -106,7 +125,7 @@
                 @endif
                 <p class="border-t border-line px-5 py-3 text-sm text-ink-muted">
                     <span x-show="step === 1">Nilai dari form atasan. Masa kerja dihitung dari tanggal bergabung sampai {{ Format::date($period['end']) }}.</span>
-                    <span x-show="step === 2" x-cloak>Benefit: nilai ÷ nilai tertinggi. Cost: nilai terendah ÷ nilai. Hasil selalu 0–1. Tersimpan di tabel normalized_scores.</span>
+                    <span x-show="step === 2" x-cloak>Benefit: nilai ÷ nilai tertinggi. Cost: nilai terendah ÷ nilai (bila nilai terendah 0: (terendah + 1) ÷ (nilai + 1)). Hasil selalu 0–1. Tersimpan di tabel normalized_scores.</span>
                     <span x-show="step === 3" x-cloak>Setiap kolom = nilai ternormalisasi × bobot. Skor V adalah jumlahnya; peringkat diurutkan dari V terbesar.</span>
                 </p>
             </x-panel>

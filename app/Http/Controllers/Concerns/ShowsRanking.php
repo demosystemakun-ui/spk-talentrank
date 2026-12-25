@@ -67,6 +67,25 @@ trait ShowsRanking
             'bounds' => PromotionData::bounds($period),
             'back' => $back,
             'canDecide' => $canDecide && $row['approval_status'] === 'pending' && PromotionData::isOpen($period),
+            'history' => PromotionData::scoreHistory($employeeId),
+        ]);
+    }
+
+    /** Laporan ranking lengkap siap cetak (disimpan sebagai PDF lewat dialog cetak browser). */
+    protected function reportView(string $backRoute): View
+    {
+        $period = PromotionData::currentPeriod() ?? abort(404);
+        // Cakupan cetak: semua peserta (bawaan) atau hanya kandidat yang direkomendasikan —
+        // dengan ribuan karyawan, laporan "semua" bisa ratusan halaman.
+        $scope = request()->query('cakupan') === 'rekomendasi' ? 'rekomendasi' : 'semua';
+
+        return view('shared.report', [
+            'period' => $period,
+            'criteria' => PromotionData::criteria($period['id']),
+            'rows' => PromotionData::ranking($period, $scope === 'rekomendasi' ? ['status' => 'recommended'] : []),
+            'total' => PromotionData::rankingCount($period),
+            'scope' => $scope,
+            'back' => route($backRoute),
         ]);
     }
 
@@ -77,7 +96,7 @@ trait ShowsRanking
         $criteria = PromotionData::criteria($period['id']);
         $filename = 'ranking-' . str($period['name'])->slug() . '.csv';
         $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v; // cegah formula injection di Excel
-        $labels = ['pending' => 'Menunggu keputusan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
+        $labels = ['pending' => 'Menunggu keputusan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'revision' => 'Review ulang HRD'];
 
         return response()->streamDownload(function () use ($period, $criteria, $safe, $labels) {
             $out = fopen('php://output', 'w');

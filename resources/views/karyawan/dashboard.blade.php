@@ -24,9 +24,9 @@
                         </p>
                     @endif
                 </div>
-                <div class="text-right">
+                <div class="sm:text-right">
                     <p class="text-sm text-ink-muted">Peringkat</p>
-                    <p class="num mt-1 text-xl font-bold">{{ $result['rank'] }} <span class="text-md font-medium text-ink-muted">dari {{ $total }}</span></p>
+                    <p class="num mt-1 text-xl font-bold"><span data-countup>{{ $result['rank'] }}</span> <span class="text-md font-medium text-ink-muted">dari {{ $total }}</span></p>
                 </div>
             </div>
             <x-score-bar :parts="$result['contributions']" height="h-3" class="mt-6" />
@@ -35,7 +35,8 @@
 
         @if ($result['recommended'])
             <x-panel class="mt-6" title="Rekomendasi promosi">
-                <x-status :value="$result['approval_status'] === 'pending' ? 'waiting' : $result['approval_status']" />
+                {{-- 'revision' (sedang ditinjau ulang HRD) bagi karyawan tetap tampil sebagai menunggu keputusan --}}
+                <x-status :value="in_array($result['approval_status'], ['pending', 'revision'], true) ? 'waiting' : $result['approval_status']" />
                 <p class="mt-2 text-ink-muted">
                     @switch($result['approval_status'])
                         @case('approved') {{ $result['approval_note'] ?: 'Promosi Anda disetujui direktur.' }} @break
@@ -47,7 +48,7 @@
         @endif
 
         <x-panel class="mt-6" title="Rincian per kriteria" description="Nilai 1,0000 berarti Anda yang terbaik di kriteria itu pada periode ini." flush>
-            <ul class="divide-y divide-line">
+            <ul class="tr-stagger divide-y divide-line" style="--tr-base: 200ms">
                 @foreach ($criteria as $c)
                     @php $r = $result['normalized'][$c['code']] ?? 0; @endphp
                     <li class="grid gap-2 px-5 py-4 sm:grid-cols-[14rem_minmax(0,1fr)_6rem] sm:items-center sm:gap-6">
@@ -58,7 +59,7 @@
                             </p>
                         </div>
                         <div class="h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                            <div class="h-full rounded-full {{ ['C1' => 'bg-c1', 'C2' => 'bg-c2', 'C3' => 'bg-c3', 'C4' => 'bg-c4', 'C5' => 'bg-c5'][$c['code']] ?? 'bg-ink-muted' }}" style="width: {{ $r * 100 }}%"></div>
+                            <div class="tr-bar h-full rounded-full {{ ['C1' => 'bg-c1', 'C2' => 'bg-c2', 'C3' => 'bg-c3', 'C4' => 'bg-c4', 'C5' => 'bg-c5'][$c['code']] ?? 'bg-ink-muted' }}" style="width: {{ $r * 100 }}%"></div>
                         </div>
                         <p class="num font-semibold sm:text-right">{{ Format::score($r) }}</p>
                     </li>
@@ -69,5 +70,29 @@
         <p class="mt-4 text-sm text-ink-muted">
             Ada yang tidak sesuai? Sampaikan ke {{ $employee->supervisor?->name ?? 'atasan Anda' }} atau HRD sebelum periode ditutup.
         </p>
+    @endif
+
+    @if (count($trend) > 1)
+        <x-panel class="mt-6" title="Perkembangan skor" description="Skor akhir Anda dari periode ke periode.">
+            <x-score-trend :history="$trend" :current-period-id="$period['id'] ?? null" :list="false" />
+        </x-panel>
+    @endif
+
+    @if (! empty($history))
+        <x-panel class="mt-6" title="Riwayat penilaian" description="Hasil periode sebelumnya yang sudah ditutup." flush>
+            <ul class="divide-y divide-line">
+                @foreach ($history as $h)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                        <span class="font-semibold">{{ $h['period'] }}</span>
+                        <span class="num text-ink-muted">Skor <strong class="text-ink">{{ Format::score($h['score']) }}</strong> · peringkat {{ $h['rank'] }} dari {{ $h['total'] }}</span>
+                        @if ($h['approval_status'])
+                            <x-status :value="$h['approval_status'] === 'pending' ? 'waiting' : $h['approval_status']" />
+                        @else
+                            <x-badge tone="neutral">Tidak direkomendasikan</x-badge>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-panel>
     @endif
 </x-app-layout>

@@ -1,9 +1,14 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
-/** Token warna & tipografi — lihat DESIGN.md */
+/** Token warna & tipografi TalentRank */
+const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
+    // Mode gelap dipilih lewat atribut data-theme pada <html> (tombol di sidebar; bawaan mengikuti sistem).
+    darkMode: ['selector', '[data-theme="dark"]'],
+
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
@@ -14,36 +19,39 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', ...defaultTheme.fontFamily.sans],
+                sans: ['Manrope', '"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', ...defaultTheme.fontFamily.sans],
             },
+            // rem (bukan px) supaya ikut pilihan ukuran teks pengguna (html[data-text]); pada 16px nilainya sama persis.
             fontSize: {
-                xs: ['12px', '16px'],
-                sm: ['13px', '18px'],
-                base: ['14px', '21px'],
-                md: ['16px', '24px'],
-                lg: ['20px', '28px'],
-                xl: ['26px', '32px'],
-                '2xl': ['34px', '40px'],
+                xs: ['0.75rem', '1rem'],
+                sm: ['0.8125rem', '1.125rem'],
+                base: ['0.875rem', '1.3125rem'],
+                md: ['1rem', '1.5rem'],
+                lg: ['1.25rem', '1.75rem'],
+                xl: ['1.625rem', '2rem'],
+                '2xl': ['2.125rem', '2.5rem'],
             },
+            // Warna dibaca dari variabel CSS (resources/css/app.css) supaya mode gelap cukup mengganti variabelnya.
+            // Nilai mode terang sama persis dengan warna sebelumnya. Modifier opasitas (bg-c1/70 dst.) tetap jalan.
             colors: {
-                brand: { DEFAULT: '#7A1F2B', hover: '#66192A', soft: '#F6ECEE', ring: '#B8616C' },
-                ink: { DEFAULT: '#1A1D24', muted: '#5A6170', faint: '#8A909C' },
-                line: { DEFAULT: '#E2E5EA', strong: '#CDD2D9' },
-                canvas: '#F3F4F6',
-                surface: '#FFFFFF',
-                c1: '#3F6E9A',
-                c2: '#21877A',
-                c3: '#C08A1E',
-                c4: '#86549B',
-                c5: '#5F8F4E',
-                ok: { DEFAULT: '#1D6B45', bg: '#E6F3EC' },
-                warn: { DEFAULT: '#8A5A00', bg: '#FBF1DC' },
-                bad: { DEFAULT: '#A42A22', bg: '#FBE9E7' },
-                info: { DEFAULT: '#3B4250', bg: '#EEF0F3' },
+                brand: { DEFAULT: v('brand'), hover: v('brand-hover'), soft: v('brand-soft'), ring: v('brand-ring') },
+                ink: { DEFAULT: v('ink'), muted: v('ink-muted'), faint: v('ink-faint') },
+                line: { DEFAULT: v('line'), strong: v('line-strong') },
+                canvas: v('canvas'),
+                surface: v('surface'),
+                c1: v('c1'),
+                c2: v('c2'),
+                c3: v('c3'),
+                c4: v('c4'),
+                c5: v('c5'),
+                ok: { DEFAULT: v('ok'), bg: v('ok-bg') },
+                warn: { DEFAULT: v('warn'), bg: v('warn-bg') },
+                bad: { DEFAULT: v('bad'), bg: v('bad-bg') },
+                info: { DEFAULT: v('info'), bg: v('info-bg') },
             },
             borderRadius: {
-                ctl: '6px',
-                panel: '10px',
+                ctl: '0.5rem',
+                panel: '0.75rem',
             },
             letterSpacing: {
                 title: '-0.02em',

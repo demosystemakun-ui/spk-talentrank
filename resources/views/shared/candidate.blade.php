@@ -6,8 +6,8 @@
 @endphp
 
 <x-app-layout :title="$row['name']" :subtitle="$row['position'] . ' · ' . $row['department'] . ' · bergabung ' . Format::date($row['join_date'])" :back="$back">
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div class="space-y-6">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="min-w-0 space-y-6">
             {{-- Skor akhir + komposisinya --}}
             <x-panel>
                 <div class="flex flex-wrap items-end justify-between gap-6">
@@ -15,7 +15,7 @@
                         <p class="text-sm text-ink-muted">Skor akhir SAW</p>
                         <p class="num mt-1 text-2xl font-bold tracking-title">{{ Format::score($row['score']) }}</p>
                     </div>
-                    <dl class="flex gap-8 text-right">
+                    <dl class="flex flex-wrap gap-x-8 gap-y-3 sm:text-right">
                         <div>
                             <dt class="text-sm text-ink-muted">Peringkat</dt>
                             <dd class="num text-lg font-bold">{{ $row['rank'] }} <span class="text-base font-medium text-ink-muted">dari {{ $total }}</span></dd>
@@ -64,7 +64,10 @@
                                     </td>
                                     <td class="num text-right">{{ Format::number($x, $code === 'C1' ? 1 : 0) }} <span class="text-sm text-ink-muted">{{ $c['unit'] === 'skor 0–100' ? '' : $c['unit'] }}</span></td>
                                     <td class="num text-sm text-ink-muted">
-                                        @if ($c['type'] === 'cost')
+                                        @if ($c['type'] === 'cost' && \App\Services\SawCalculator::costOffset((float) $bound) > 0)
+                                            @php $off = \App\Services\SawCalculator::costOffset((float) $bound); @endphp
+                                            <span title="Nilai terendah 0, jadi kolom digeser +{{ Format::number($off, 0) }}">({{ Format::number($bound, 0) }} + {{ Format::number($off, 0) }}) ÷ ({{ Format::number($x, 0) }} + {{ Format::number($off, 0) }})</span>
+                                        @elseif ($c['type'] === 'cost')
                                             {{ Format::number($bound, 0) }} ÷ {{ Format::number($x, 0) }}
                                         @else
                                             {{ Format::number($x, $code === 'C1' ? 1 : 0) }} ÷ {{ Format::number($bound, $code === 'C1' ? 1 : 0) }}
@@ -88,21 +91,33 @@
         </div>
 
         {{-- Kolom keputusan --}}
-        <div class="space-y-6">
+        <div class="min-w-0 space-y-6">
             <x-panel title="Status rekomendasi">
                 @if (! $row['recommended'])
                     <p class="text-ink-muted">Tidak masuk {{ \App\Queries\PromotionData::RECOMMENDED_COUNT }} besar, sehingga tidak diajukan untuk promosi periode ini.</p>
+                @elseif ($row['approval_status'] === 'revision')
+                    <x-status value="revision" />
+                    <p class="mt-3 text-ink">{{ $row['approval_note'] }}</p>
+                    <p class="mt-2 text-sm text-ink-muted">Diminta {{ $row['approval_by'] ? 'oleh ' . $row['approval_by'] . ', ' : '' }}{{ Format::dateTime($row['approval_at']) }}</p>
+                    @if (auth()->user()->hasRole('hrd'))
+                        <p class="mt-3 text-sm text-ink-muted">Tindak lanjut: buka kembali penilaiannya di halaman Karyawan bila perlu dikoreksi atasan, lalu hitung ulang di Proses SAW. Setelah dihitung ulang, kandidat kembali menunggu keputusan direktur.</p>
+                    @else
+                        <p class="mt-3 text-sm text-ink-muted">Menunggu HRD meninjau dan menghitung ulang ranking.</p>
+                    @endif
                 @elseif ($row['approval_status'] !== 'pending')
                     <x-status :value="$status" />
                     <p class="mt-3 text-ink">{{ $row['approval_note'] ?: 'Tanpa catatan.' }}</p>
                     <p class="mt-2 text-sm text-ink-muted">Diputuskan {{ $row['approval_by'] ? 'oleh ' . $row['approval_by'] . ', ' : '' }}{{ Format::dateTime($row['approval_at']) }}</p>
                 @elseif ($canDecide)
                     <form method="POST" action="{{ route('direktur.ranking.decide', $row['id']) }}" class="space-y-4" novalidate
-                          x-data @submit="if (!confirm($event.submitter?.value === 'approve'
-                                ? {{ \Illuminate\Support\Js::from('Setujui promosi ' . $row['name'] . '? Keputusan tidak bisa diubah.') }}
-                                : {{ \Illuminate\Support\Js::from('Tolak rekomendasi promosi ' . $row['name'] . '?') }})) $event.preventDefault()">
+                          x-data="{ msg: {{ \Illuminate\Support\Js::from([
+                                'approve' => 'Setujui promosi ' . $row['name'] . '? Keputusan tidak bisa diubah.',
+                                'reject' => 'Tolak rekomendasi promosi ' . $row['name'] . '?',
+                                'revision' => 'Kembalikan ' . $row['name'] . ' ke HRD untuk ditinjau ulang?',
+                          ]) }} }" @submit="if (!confirm(msg[$event.submitter?.value] ?? msg.reject)) $event.preventDefault()">
                         @csrf
                         <p class="text-ink-muted">Direkomendasikan sistem berdasarkan peringkat. Keputusan akhir ada di Anda.</p>
+                        <p class="text-sm"><span class="text-ink-muted">Usulan jabatan:</span> <strong>{{ $row['proposed_position'] ?? 'Sudah jabatan tertinggi' }}</strong></p>
                         <div>
                             <label for="note" class="field-label">Catatan keputusan</label>
                             <textarea id="note" name="note" rows="4" maxlength="1000"
@@ -112,12 +127,13 @@
                             @error('note')
                                 <p id="note-error" class="field-error">{{ $message }}</p>
                             @else
-                                <p class="field-help">Wajib diisi jika menolak.</p>
+                                <p class="field-help">Wajib diisi jika menolak atau minta review ulang.</p>
                             @enderror
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <x-btn type="submit" name="decision" value="reject" variant="danger" icon="x">Tolak</x-btn>
                             <x-btn type="submit" name="decision" value="approve" variant="success" icon="check">Setujui promosi</x-btn>
+                            <x-btn type="submit" name="decision" value="revision" variant="secondary" icon="refresh" class="col-span-2">Minta review ulang HRD</x-btn>
                         </div>
                     </form>
                 @else
@@ -125,6 +141,12 @@
                     <p class="mt-3 text-ink-muted">{{ $period['status'] === 'ongoing' ? 'Menunggu keputusan direktur.' : 'Periode ditutup tanpa keputusan.' }}</p>
                 @endif
             </x-panel>
+
+            @if (count($history) > 0)
+                <x-panel title="Riwayat skor" description="Skor dan peringkat di setiap periode.">
+                    <x-score-trend :history="$history" :current-period-id="$period['id']" />
+                </x-panel>
+            @endif
 
             <x-panel title="Data penilaian">
                 <dl class="space-y-3 text-base">

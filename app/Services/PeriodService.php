@@ -14,14 +14,47 @@ use Illuminate\Validation\ValidationException;
  */
 class PeriodService
 {
-    public function create(array $data): AssessmentPeriod
+    private function assertNoOverlap(array $data, ?int $ignoreId = null): void
     {
         $overlap = AssessmentPeriod::where('start_date', '<=', $data['end_date'])
             ->where('end_date', '>=', $data['start_date'])
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->exists();
         if ($overlap) {
-            throw ValidationException::withMessages(['start_date' => 'Rentang tanggal bertumpuk dengan periode lain.']);
+            throw ValidationException::withMessages(['start_date' => __('Rentang tanggal bertumpuk dengan periode lain.')]);
         }
+    }
+
+    /** Hanya periode draft yang boleh diubah: setelah dimulai, tanggal sudah jadi acuan masa kerja & batas penilaian. */
+    public function update(AssessmentPeriod $period, array $data): AssessmentPeriod
+    {
+        if ($period->status !== AssessmentPeriod::DRAFT) {
+            throw ValidationException::withMessages(['period' => __('Hanya periode berstatus draft yang bisa diubah.')]);
+        }
+        $this->assertNoOverlap($data, $period->id);
+        $period->update($data);
+
+        return $period;
+    }
+
+    /** Hapus periode draft yang belum punya penilaian (bobotnya ikut terhapus lewat cascade). */
+    public function delete(AssessmentPeriod $period): void
+    {
+        DB::transaction(function () use ($period) {
+            $period = AssessmentPeriod::whereKey($period->id)->lockForUpdate()->firstOrFail();
+            if ($period->status !== AssessmentPeriod::DRAFT) {
+                throw ValidationException::withMessages(['period' => __('Periode yang sudah dimulai atau ditutup tidak bisa dihapus.')]);
+            }
+            if ($period->assessments()->exists()) {
+                throw ValidationException::withMessages(['period' => __('Periode ini sudah punya penilaian, jadi tidak bisa dihapus.')]);
+            }
+            $period->delete();
+        });
+    }
+
+    public function create(array $data): AssessmentPeriod
+    {
+        $this->assertNoOverlap($data);
 
         return DB::transaction(function () use ($data) {
             $source = AssessmentPeriod::orderByDesc('start_date')->first();
@@ -58,10 +91,10 @@ class PeriodService
     {
         DB::transaction(function () use ($period) {
             if ($period->status !== AssessmentPeriod::DRAFT) {
-                throw ValidationException::withMessages(['period' => 'Hanya periode berstatus draft yang bisa dimulai.']);
+                throw ValidationException::withMessages(['period' => __('Hanya periode berstatus draft yang bisa dimulai.')]);
             }
             if (AssessmentPeriod::ongoing()->lockForUpdate()->exists()) {
-                throw ValidationException::withMessages(['period' => 'Masih ada periode yang berlangsung. Tutup periode itu dulu.']);
+                throw ValidationException::withMessages(['period' => __('Masih ada periode yang berlangsung. Tutup periode itu dulu.')]);
             }
 
             $period->update(['status' => AssessmentPeriod::ONGOING]);
@@ -74,20 +107,27 @@ class PeriodService
             $period = AssessmentPeriod::whereKey($period->id)->lockForUpdate()->firstOrFail();
 
             if (! $period->isOngoing()) {
-                throw ValidationException::withMessages(['period' => 'Periode ini tidak sedang berlangsung.']);
+                throw ValidationException::withMessages(['period' => __('Periode ini tidak sedang berlangsung.')]);
             }
             if (! $period->calculated_at) {
-                throw ValidationException::withMessages(['period' => 'Ranking belum dihitung. Hitung ranking dulu sebelum menutup periode.']);
+                throw ValidationException::withMessages(['period' => __('Ranking belum dihitung. Hitung ranking dulu sebelum menutup periode.')]);
             }
 
             $undecided = RankingResult::where('period_id', $period->id)
-                ->where('approval_status', RankingResult::PENDING)
+                ->whereIn('approval_status', [RankingResult::PENDING, RankingResult::REVISION])
                 ->count();
             if ($undecided > 0) {
-                throw ValidationException::withMessages(['period' => "Masih ada {$undecided} rekomendasi yang belum diputuskan direktur."]);
+                throw ValidationException::withMessages(['period' => __('Masih ada :undecided rekomendasi yang belum diputuskan direktur.', ['undecided' => $undecided])]);
             }
 
             $period->update(['status' => AssessmentPeriod::CLOSED]);
         });
     }
+<<<<<<< HEAD
 }
+=======
+}
+
+
+// jfskjskjdkjsd
+>>>>>>> f2fe9637030403b5426d669f91a52e9ea6b9a57d
